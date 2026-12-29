@@ -11,7 +11,7 @@ dependencies:
   flutter_secure_storage: 11.2.0
   characters: 1.4.1
   cryptography: 2.9.0
-  crypto: 3.0.7
+  crypto: 3.0.8
   basic_utils: 5.8.2
   path_provider: 2.1.6
   file_selector: 1.1.0
