@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.wav binary
+**/*public.xml -text
+scripts/Apply-WindowsUpdate.ps1 -text

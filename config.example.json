@@ -1,0 +1,5 @@
+{
+  "LOOPCHAT_RELAY_URL": "wss://relay.example.org",
+  "LOOPCHAT_LIVEKIT_URL": "wss://calls.example.org",
+  "LOOPCHAT_GIF_PROXY_URL": "https://relay.example.org"
+}

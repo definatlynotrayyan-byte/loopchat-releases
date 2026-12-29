@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, verify } from 'node:crypto';
+import { PushSender } from './push.mjs';
+
+test('SIMULATED Google endpoints / REAL RSA: FCM authorization has one scope, cached token and content-free hints',async()=>{
+  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  const service={project_id:'loopchat-test',client_email:'push@loopchat-test.iam.gserviceaccount.com',private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+  const requests=[];
+  const sender=new PushSender(JSON.stringify(service),async(url,options)=>{
+    requests.push({url,options});
+    if (url==='https://oauth2.googleapis.com/token') return Response.json({access_token:'synthetic_access',expires_in:3600});
+    return Response.json({name:'synthetic-message'});
+  });
+  await sender.send('synthetic-token','a'.repeat(64),'b'.repeat(64));
+  await sender.send('synthetic-token','a'.repeat(64),'c'.repeat(64));
+  assert.equal(requests.length,3);
+  const [header,payload,signature]=requests[0].options.body.get('assertion').split('.');
+  assert.equal(verify('RSA-SHA256',Buffer.from(`${header}.${payload}`),publicKey,Buffer.from(signature,'base64url')),true);
+  assert.equal(JSON.parse(Buffer.from(payload,'base64url')).scope,'https://www.googleapis.com/auth/firebase.messaging');
+  const message=JSON.parse(requests[1].options.body).message;
+  assert.deepEqual(Object.keys(message.data).sort(),['account','chat']);
+  assert.equal(message.notification,undefined);
+  assert.equal(message.android.priority,'high');
+  assert.equal(message.android.ttl,'604800s');
+  await sender.send('synthetic-token','a'.repeat(64),'b'.repeat(64),'c'.repeat(64),{kind:'call',until:Date.now()+60000});
+  const call=JSON.parse(requests.at(-1).options.body).message;
+  assert.equal(call.data.kind,'call');assert.equal(call.android.ttl,'60s');assert.equal(call.android.collapse_key,`call:${'b'.repeat(64)}`);
+  assert.equal(call.notification,undefined);assert.equal(call.data.token,undefined);
+  await sender.send('synthetic-token','a'.repeat(64),'b'.repeat(64),'c'.repeat(64),{kind:'call-ended',until:Date.now()+60000});
+  const ended=JSON.parse(requests.at(-1).options.body).message;
+  assert.equal(ended.data.kind,'call-ended');assert.equal(ended.android.collapse_key,call.android.collapse_key);
+  assert.equal(ended.android.ttl,'60s');assert.equal(ended.notification,undefined);
+  await sender.send('synthetic-token','a'.repeat(64),'b'.repeat(24),'c'.repeat(64),{kind:'event',until:Date.now()+300000});
+  const event=JSON.parse(requests.at(-1).options.body).message;
+  assert.equal(event.data.kind,'event');assert.ok(Number.parseInt(event.android.ttl)<=300);
+  assert.equal(event.android.collapse_key,`event:${'b'.repeat(24)}`);
+  assert.equal(event.data.name,undefined);assert.equal(event.notification,undefined);
+  assert.equal(await new PushSender(null).send('x','y','z'),false);
+});

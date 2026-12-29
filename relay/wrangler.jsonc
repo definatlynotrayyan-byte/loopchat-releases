@@ -1,0 +1,60 @@
+{
+  "name": "loopchat-relay",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-10",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "LoopRoom"
+      },
+      {
+        "name": "DIRECTORY",
+        "class_name": "LoopDirectory"
+      },
+      {
+        "name": "FILES",
+        "class_name": "LoopFiles"
+      },
+      {
+        "name": "FILE_PARTS",
+        "class_name": "LoopFilePart"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "LoopRoom"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "LoopDirectory"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "LoopFiles",
+        "LoopFilePart"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "ratelimits": [
+    {
+      "name": "GIF_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ]
+}

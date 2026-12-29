@@ -1,0 +1,49 @@
+name: Verify LoopChat
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_public.py
+      - run: python3 scripts/check_dependencies.py
+  test:
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: flutter/flutter
+          ref: abaf9c523780a608bd46686fd5e53740a07077f8
+          path: .tools/flutter
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare Flutter
+        run: |
+          echo "$GITHUB_WORKSPACE/.tools/flutter/bin" >> "$GITHUB_PATH"
+          .tools/flutter/bin/flutter config --no-analytics
+      - run: flutter pub get --enforce-lockfile
+        working-directory: app
+      - run: flutter analyze --no-pub
+        working-directory: app
+      - run: dart tool/generate_directory_test_identities.dart ../.tools/directory-test-identities.json
+        working-directory: app
+      - run: node --test relay/*.test.mjs
+      - run: mkdir -p reports && cd app && flutter test --no-pub --concurrency=2

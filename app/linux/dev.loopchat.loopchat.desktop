@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LoopChat
+Comment=Encrypted messaging and communities
+Exec=loopchat
+Icon=dev.loopchat.loopchat
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupNotify=true
+StartupWMClass=dev.loopchat.loopchat
